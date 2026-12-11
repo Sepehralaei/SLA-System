@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # سرویس دیتابیس مایکروسافت اس‌کیوال سرور
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sla_sqlserver
+    restart: always
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Al@5110390  # رمز عبور دلخواه برای کاربر sa
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+  # سرویس برنامه FastAPI شما
+  web:
+    build: .
+    container_name: sla_fastapi
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app  # فعال‌سازی لایو سینک (کد رو تغییر بدی مستقیم تو کانتینر آپدیت میشه)
+    environment:
+      - DB_SERVER=db  # نام سرویس بالا (داکر خودش این آی‌پی رو شبکه می‌کنه)
+      - DB_USER=sa
+      - DB_PASSWORD=Al@5110390
+    depends_on:
+      - db
+
+volumes:
+  mssql_data:

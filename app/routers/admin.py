@@ -14,7 +14,6 @@ from app.dependencies import require_admin
 from app.database import get_db_connection
 from security import hash_password
 
-# فرض بر این است که فایل ایمیل در app/services/email_service.py یا app/utils/email_config.py قرار دارد:
 from email_config import generate_random_password, send_welcome_email
 
 router = APIRouter()
@@ -74,11 +73,9 @@ async def admin_create_user(
     clean_username = username.strip()
     clean_email = email.strip()
 
-    # ۱. بررسی تکراری نبودن یوزرنیم یا ایمیل
     check_query = "SELECT user_id FROM dbo.Users WHERE username = ? OR email = ?"
     cursor.execute(check_query, (clean_username, clean_email))
     if cursor.fetchone():
-        # دریافت مجدد لیست کاربران برای نمایش صحیح صفحه در صورت خطا
         cursor.execute("SELECT user_id, username, email, is_admin, is_active, created_at, last_login_at FROM dbo.Users ORDER BY user_id DESC")
         rows = cursor.fetchall()
         users_list = [
@@ -105,13 +102,10 @@ async def admin_create_user(
             status_code=status.HTTP_400_BAD_REQUEST,
         )
 
-    # ۲. تولید رمز عبور تصادفی و امن
     raw_password = generate_random_password(length=10)
 
-    # ۳. هش کردن رمز عبور تولید شده
     password_hash = hash_password(raw_password)
 
-    # ۴. ثبت یوزر جدید در دیتابیس
     insert_query = """
         INSERT INTO dbo.Users (username, email, password_hash, is_admin, is_active, created_at)
         VALUES (?, ?, ?, ?, 1, SYSDATETIME())
@@ -127,7 +121,6 @@ async def admin_create_user(
     )
     conn.commit()
 
-    # ۵. ارسال ایمیل خوش‌آمدگویی در پس‌زمینه (Background Task)
     background_tasks.add_task(
         send_welcome_email,
         to_email=clean_email,
@@ -141,7 +134,6 @@ async def admin_create_user(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-# یک تابع کمکی برای تبدیل امن تاریخ شمسی (YYYY-MM-DD) به میلادی
 def jalali_to_gregorian(j_date_str: Optional[str]) -> Optional[str]:
     if not j_date_str:
         return None
@@ -217,13 +209,11 @@ async def export_activity_logs_excel(
     user: dict = Depends(require_admin),
     conn: pyodbc.Connection = Depends(get_db_connection),
 ):
-    # ۱. تبدیل تاریخ‌های شمسی به میلادی (مثل روت اصلی صفحه)
     g_from_date = jalali_to_gregorian(from_date)
     g_to_date = jalali_to_gregorian(to_date)
 
     cursor = conn.cursor()
 
-    # ۲. خلاصه تعداد گزارش هر کاربر
     summary_query = """
         SELECT 
             username AS [User],
@@ -239,7 +229,6 @@ async def export_activity_logs_excel(
     summary_columns = [col[0] for col in cursor.description]
     summary_rows = cursor.fetchall()
 
-    # ۳. ریز لاگ‌ها (بدون TOP 200 تا کل داده‌های فیلترشده در اکسل بیاد)
     detail_query = """
         SELECT 
             username AS [User],
@@ -256,7 +245,6 @@ async def export_activity_logs_excel(
     detail_columns = [col[0] for col in cursor.description]
     detail_rows = cursor.fetchall()
 
-    # ۴. ساخت دیتافریم‌ها
     df_summary = pd.DataFrame.from_records(summary_rows, columns=summary_columns)
     df_logs = pd.DataFrame.from_records(detail_rows, columns=detail_columns)
 
@@ -265,14 +253,12 @@ async def export_activity_logs_excel(
     if df_logs.empty:
         df_logs = pd.DataFrame(columns=["User", "Site Code", "Report Start Date", "Report End Date", "Timestamp"])
 
-    # ۵. نوشتن دو شیت در یک فایل اکسل (In-Memory)
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         df_summary.to_excel(writer, sheet_name="Summary By User", index=False)
         df_logs.to_excel(writer, sheet_name="Activity Logs", index=False)
     output.seek(0)
 
-    # ۶. نام فایل دانلودی
     filename = "Activity_Report.xlsx"
     if from_date or to_date:
         filename = f"Activity_Report_{from_date or 'start'}_to_{to_date or 'end'}.xlsx"

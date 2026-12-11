@@ -1,13 +1,18 @@
 DB_SETTINGS = {
-    "driver": "{ODBC Driver 17 for SQL Server}",
-    "server": "127.0.0.1,1433",         
+    "driver": "{ODBC Driver 18 for SQL Server}",
+    "server": "db,1433",
     "database": "SLA",
+    "username": "sa",
+    "password": "Al@5110390",
 }
 
 CONNECTION_STRING = (
-    f"DRIVER={DB_SETTINGS['driver']};"
-    f"SERVER={DB_SETTINGS['server']};"
-    f"DATABASE={DB_SETTINGS['database']};"
-    f"Trusted_Connection=yes;"
-    f"Encrypt=no;"
+    "DRIVER={ODBC Driver 18 for SQL Server};"
+    "SERVER=db,1433;"
+    "DATABASE=SLA;"
+    "UID=sa;"
+    "PWD=Al@5110390;"
+    "Encrypt=no;"
+    "TrustServerCertificate=yes;"
+    "Connection Timeout=30;"
 )

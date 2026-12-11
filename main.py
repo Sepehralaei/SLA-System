@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager 
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -11,24 +12,29 @@ from app.routers.dashboard import router as dashboard_router
 from app.routers.upload import router as upload_router
 from app.routers.admin import router as admin_router
 from app.routers import migration
-app = FastAPI()
+from app.init_db import setup_database  
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    setup_database()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # یا لیست دامنه‌های مجاز شما
+    allow_origins=["*"],  
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Total-Downtime"],  # ⬅️ این خط حیاتی است تا جاوااسکریپت بتواند هدر را بخواند
+    expose_headers=["X-Total-Downtime"], 
 )
 
 session_secret = os.getenv("SESSION_SECRET", "change-this-secret-in-production")
 
-# ۲. ثبت روترها
-app.include_router(dashboard_router)
-# app.include_router(auth_router)
-app.include_router(admin_router)  # 👈 این خط را حتماً اضافه کنید
-
+app.include_router(admin_router)
 
 app.add_middleware(
     SessionMiddleware,
@@ -39,7 +45,7 @@ app.add_middleware(
     https_only=False,
 )
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# app.mount("/static", StaticFiles(directory="static"), name="static")
 
 app.include_router(auth_router)
 app.include_router(dashboard_router)
