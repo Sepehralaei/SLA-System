@@ -1,13 +1,11 @@
 import time
 from app.database import get_db_connection
-#from passlib.context import CryptContext
+from security import hash_password
 
-#pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def setup_database():
-    
     print("[INIT_DB] Initializing database...")
-    
+
     conn = None
     for attempt in range(1, 11):
         try:
@@ -50,10 +48,11 @@ def setup_database():
             CREATE TABLE dbo.UserActivityLogs (
                 id INT IDENTITY(1,1) PRIMARY KEY,
                 user_id INT NULL,
-                action NVARCHAR(100) NULL,
-                details NVARCHAR(MAX) NULL,
-                ip_address NVARCHAR(50) NULL,
-                created_at DATETIME NOT NULL DEFAULT GETDATE()
+                username NVARCHAR(100) NULL,
+                site_code NVARCHAR(100) NULL,
+                start_date NVARCHAR(50) NULL,
+                end_date NVARCHAR(50) NULL,
+                created_at DATETIME DEFAULT GETDATE()
             );
         END;
         """)
@@ -107,7 +106,7 @@ def setup_database():
         # ۶. ساخت کاربر پیش‌فرض admin در صورت عدم وجود
         cursor.execute("SELECT user_id FROM dbo.Users WHERE username = 'admin'")
         if not cursor.fetchone():
-            default_hashed_pwd = pwd_context.hash("admin123")
+            default_hashed_pwd = hash_password("admin123")
             cursor.execute("""
                 INSERT INTO dbo.Users (username, email, password_hash, is_admin, is_active)
                 VALUES ('admin', 'admin@example.com', ?, 1, 1)
@@ -122,6 +121,7 @@ def setup_database():
     finally:
         cursor.close()
         conn.close()
+
 
 if __name__ == "__main__":
     setup_database()
