@@ -40,7 +40,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=session_secret,
     session_cookie="sla_session",
-    max_age=60 * 60 * 8,
+    max_age=60 * 60,
     same_site="lax",
     https_only=False,
 )
