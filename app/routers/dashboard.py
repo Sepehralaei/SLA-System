@@ -16,7 +16,7 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/report-generator", response_class=HTMLResponse)
 async def home(
     request: Request,
     user: dict = Depends(require_login),  # گارد لاگین: اگر لاگین نباشد خودکار به /login هدایت می‌شود
